@@ -7,7 +7,10 @@ import { IKEA_MODELS } from './models/ikea.js';
 const ROOMS = ['Living', 'Dining', 'Kitchen', 'Bedroom', 'Bathroom', 'Office', 'Hall', 'Utility', 'Garden'];
 // first matching pattern wins; each model belongs to one room category
 const CATEGORY = [
-  ['Living', /nintendo/],
+  ['Living', /nintendo|black_glossy_planter|nest_mini|minolta|mini_tripod|mesh_wastebasket/],
+  ['Office', /open_frame_network_rack|orange_compact_camera/],
+  ['Hall', /smoke_detector|wall_thermostat/],
+  ['Bedroom', /mulig_clothes_rack|oak_effect_open_cabinet|perfume/],
   ['Utility', /^wall_socket|^power_strip/],
   ['Office', /macbook|logitech/],
   ['Hall', /arch_mirror|jute_runner/],

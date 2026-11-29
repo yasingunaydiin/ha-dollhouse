@@ -7,6 +7,7 @@ import './models/tech.js';
 import { POWER_MODELS, portsOf } from './models/power.js';
 import './models/shelf.js';
 import './models/decor.js';
+import './models/extras.js';
 import { createScene } from './scene.js';
 import { buildHouse } from './house/builder.js';
 import { Store } from './state/store.js';

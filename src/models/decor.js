@@ -20,7 +20,7 @@ function cyl(rTop, rBottom, h, color, x = 0, y = 0, z = 0, extra = {}) {
 }
 const group = (...c) => { const g = new THREE.Group(); if (c.length) g.add(...c); return g; };
 
-export const DECOR_MODELS = ['antwerp_map_poster', 'orchestra_poster', 'monstera_large', 'round_wood_side_table', 'barometer_floor_lamp', 'maul_study_lamp', 'led_strip', 'vecklarfly_blinds', 'vecklarfly_blinds_dark', 'wavy_black_mirror', 'glass_globe_floor_lamp', 'arch_mirror_led', 'dark_oak_shelf', 'sheer_curtains', 'wood_slat_fence', 'wood_slat_gate', 'bamboo_pendant_lamp', 'flat_white_door', 'ivy_hedge_led', 'wood_trellis', 'gravel_patch', 'grass_patch', 'soil_patch', 'bark_mulch_patch', 'sand_patch', 'paving_patch', 'street_lamp', 'oak_tree', 'clothes_rail', 'tarnaby_table_lamp', 'runnen_decking', 'jute_runner', 'anthracite_floor_tiles', 'peacock_wall_tapestry', 'pugg_wall_clock', 'oak_laminate_floor'];
+export const DECOR_MODELS = ['antwerp_map_poster', 'orchestra_poster', 'monstera_large', 'round_wood_side_table', 'barometer_floor_lamp', 'google_nest_mini', 'minolta_dynax_camera', 'mini_tripod', 'black_glossy_planter', 'mesh_wastebasket', 'barlast_ceiling_lamp', 'maul_study_lamp', 'led_strip', 'vecklarfly_blinds', 'vecklarfly_blinds_dark', 'wavy_black_mirror', 'glass_globe_floor_lamp', 'arch_mirror_led', 'dark_oak_shelf', 'sheer_curtains', 'wood_slat_fence', 'wood_slat_gate', 'bamboo_pendant_lamp', 'flat_white_door', 'ivy_hedge_led', 'wood_trellis', 'gravel_patch', 'grass_patch', 'soil_patch', 'bark_mulch_patch', 'sand_patch', 'paving_patch', 'street_lamp', 'oak_tree', 'clothes_rail', 'tarnaby_table_lamp', 'runnen_decking', 'jute_runner', 'anthracite_floor_tiles', 'peacock_wall_tapestry', 'pugg_wall_clock', 'oak_laminate_floor'];
 
 // picture frame with the print behind glass
 function framed({ width, height, map, fallback, frame, rim }) {
@@ -156,7 +156,7 @@ registerModel('round_wood_side_table', ({ radius = 0.25, height = 0.45, wood = '
 
 // IKEA Barometer floor lamp: stacked chrome base, pole, tilting arm with a counterweight and a
 // cone shade on the -x side. About 155 high, arm 1 m.
-registerModel('barometer_floor_lamp', ({ poleHeight = 1.24, tilt = 32 } = {}) => {
+registerModel('barometer_floor_lamp', ({ poleHeight = 1.24, tilt = 26 } = {}) => {
   const chrome = { color: '#c4c7cb', metalness: 0.75, roughness: 0.28 };
   const m = () => new THREE.MeshStandardMaterial(chrome);
   const g = group();
@@ -164,9 +164,7 @@ registerModel('barometer_floor_lamp', ({ poleHeight = 1.24, tilt = 32 } = {}) =>
   disc(0.16, 0.15, 0.02, 0); disc(0.14, 0.11, 0.03, 0.02); disc(0.095, 0.075, 0.03, 0.05); disc(0.05, 0.03, 0.03, 0.08);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, poleHeight, 12), m());
   pole.position.y = poleHeight / 2;
-  const pivot = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 20), m());
-  pivot.rotation.x = Math.PI / 2; pivot.position.y = poleHeight;
-  g.add(pole, pivot);
+  g.add(pole);
 
   const rad = THREE.MathUtils.degToRad(tilt);
   const shadeLen = 0.58, weightLen = 0.43;
@@ -175,30 +173,181 @@ registerModel('barometer_floor_lamp', ({ poleHeight = 1.24, tilt = 32 } = {}) =>
   arm.rotation.z = rad; // positive tilt raises the -x (shade) end
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, shadeLen + weightLen, 10), m());
   rod.rotation.z = Math.PI / 2; rod.position.x = (weightLen - shadeLen) / 2;
-  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.045, 14), m());
-  knob.rotation.z = Math.PI / 2; knob.position.x = weightLen + 0.02;
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 14), m());
-  cap.rotation.z = Math.PI / 2; cap.position.x = weightLen - 0.04;
-  arm.add(rod, knob, cap);
+  arm.add(rod);
   g.add(arm);
 
+  // ball-and-barrel joints like the photo: a sphere with a flat disc on each side
+  const ballJoint = (parent, x, y, z) => {
+    const j = group();
+    j.position.set(x, y, z);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.022, 20, 14), m());
+    const disc1 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.008, 24), m());
+    disc1.rotation.x = Math.PI / 2; disc1.position.z = 0.02;
+    const disc2 = disc1.clone(); disc2.position.z = -0.02;
+    j.add(ball, disc1, disc2);
+    parent.add(j);
+  };
+  ballJoint(g, 0, poleHeight, 0);
+  // ornate counterweight: stacked turned discs
+  for (const [x, r, l] of [[weightLen - 0.07, 0.016, 0.02], [weightLen - 0.04, 0.012, 0.02], [weightLen + 0.0, 0.021, 0.05], [weightLen + 0.04, 0.014, 0.02]]) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 18), m());
+    d.rotation.z = Math.PI / 2; d.position.x = x;
+    arm.add(d);
+  }
+
+  // bell shade hanging from a ball joint at the end of the arm, opening down and toward the wall
   const end = new THREE.Vector3(-shadeLen, 0, 0).applyEuler(new THREE.Euler(0, 0, rad));
+  const shadeAnchor = group();
+  shadeAnchor.position.set(end.x, poleHeight + end.y, 0);
+  ballJoint(shadeAnchor, 0, 0, 0);
   const shade = group();
-  shade.position.set(end.x, poleHeight + end.y, 0);
-  const joint = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 20), m());
-  joint.rotation.x = Math.PI / 2;
-  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.095, 0.16, 32, 1, true), new THREE.MeshStandardMaterial({ ...chrome, side: THREE.DoubleSide, roughness: 0.35 }));
-  cone.position.y = -0.1;
-  const topCap = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), m());
-  topCap.position.y = -0.02;
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshStandardMaterial({ color: '#ffb060', emissive: '#ff8912', emissiveIntensity: 0 })); // 2000 K
-  bulb.name = 'glow'; bulb.position.y = -0.11;
+  shade.position.set(-0.025, -0.03, 0);
+  const bell = new THREE.Mesh(
+    new THREE.LatheGeometry([[0.0, 0.0], [0.03, 0.0], [0.06, -0.02], [0.088, -0.07], [0.1, -0.13], [0.108, -0.19], [0.112, -0.215], [0.108, -0.215], [0.104, -0.19], [0.096, -0.13], [0.084, -0.07], [0.056, -0.025], [0.0, -0.01]].map(([r, y]) => new THREE.Vector2(r, y)), 40),
+    new THREE.MeshStandardMaterial({ ...chrome, side: THREE.DoubleSide, roughness: 0.22 })
+  );
+  // ring of small ventilation holes near the top
+  const holeMat = new THREE.MeshBasicMaterial({ color: '#ffd8a0' });
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    const h = new THREE.Mesh(new THREE.CircleGeometry(0.005, 8), holeMat);
+    h.position.set(Math.cos(a) * 0.066, -0.05, Math.sin(a) * 0.066);
+    h.lookAt(h.position.clone().multiplyScalar(2).setY(-0.05 - 0.02));
+    shade.add(h);
+  }
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), new THREE.MeshStandardMaterial({ color: '#ffb060', emissive: '#ff8912', emissiveIntensity: 0 })); // 2000 K
+  bulb.name = 'glow'; bulb.position.y = -0.14;
   const anchor = new THREE.Object3D();
-  anchor.name = 'light_anchor'; anchor.position.set(0, -0.14, 0);
-  shade.add(joint, cone, topCap, bulb, anchor);
-  shade.rotation.z = THREE.MathUtils.degToRad(28); // shade tilts toward the wall
-  g.add(shade);
+  anchor.name = 'light_anchor'; anchor.position.set(0, -0.17, 0);
+  shade.add(bell, bulb, anchor);
+  shade.rotation.z = THREE.MathUtils.degToRad(40); // opening faces down-left, as in the photo
+  shadeAnchor.add(shade);
+  g.add(shadeAnchor);
   return g;
+});
+
+// Google Nest Mini (2nd gen), chalk: a flattened fabric-covered puck, 98 mm across, 42 high,
+// with the four status dots on top.
+registerModel('google_nest_mini', ({ color = '#d9dcd8' } = {}) => {
+  const g = group();
+  const body = new THREE.Mesh(
+    new THREE.LatheGeometry([[0, 0.003], [0.04, 0.003], [0.047, 0.012], [0.049, 0.024], [0.044, 0.036], [0.03, 0.041], [0.0, 0.042]].map(([r, y]) => new THREE.Vector2(r, y)), 36),
+    mat(color, { roughness: 0.95 })
+  );
+  g.add(body, cyl(0.036, 0.036, 0.003, '#9aa09b', 0, 0, 0));
+  for (let i = 0; i < 4; i++) g.add(cyl(0.003, 0.003, 0.001, ['#4285f4', '#ea4335', '#fbbc05', '#34a853'][i], (i - 1.5) * 0.012, 0.0415, 0.0));
+  return g;
+});
+
+// Minolta Dynax-style SLR with a silver telephoto zoom and its lens cap on, 14 x 9 x 19 cm.
+// Lens points toward +z; origin on the surface it rests on.
+registerModel('minolta_dynax_camera', ({ body = '#b9bcc0' } = {}) => {
+  const g = group();
+  const black = '#1c1c1e';
+  g.add(
+    box(0.145, 0.085, 0.06, body, 0, 0, 0, 0.012, { metalness: 0.5, roughness: 0.4 }),
+    box(0.045, 0.085, 0.07, black, -0.065, 0, 0.0, 0.01),            // grip
+    box(0.05, 0.03, 0.045, body, 0.0, 0.085, -0.005, 0.006, { metalness: 0.5, roughness: 0.4 }), // prism
+    box(0.03, 0.012, 0.03, black, 0.045, 0.085, -0.01, 0.004)         // flash / dial
+  );
+  const lens = group();
+  lens.position.set(0.0, 0.043, 0.03);
+  lens.rotation.x = Math.PI / 2;
+  const part = (r0, r1, l, y, color, extra) => { const c = cyl(r0, r1, l, color, 0, y, 0, extra); lens.add(c); };
+  part(0.036, 0.036, 0.03, 0, '#26272a');
+  part(0.032, 0.032, 0.07, 0.03, '#c9ccd0', { metalness: 0.65, roughness: 0.3 });
+  part(0.034, 0.034, 0.03, 0.1, '#26272a');
+  part(0.029, 0.029, 0.05, 0.13, '#c9ccd0', { metalness: 0.65, roughness: 0.3 });
+  part(0.033, 0.033, 0.012, 0.18, black); // lens cap
+  g.add(lens);
+  // neck strap lug
+  g.add(box(0.006, 0.02, 0.01, black, -0.075, 0.06, 0.0));
+  return g;
+});
+
+// Small desktop tripod: three splayed legs, a centre column and a pan/tilt head with a handle.
+// About 28 cm with the column out; lens mount plate faces +z.
+registerModel('mini_tripod', ({ height = 0.28, spread = 0.13 } = {}) => {
+  const metal = { color: '#6d6a66', metalness: 0.6, roughness: 0.4 };
+  const g = group();
+  const hub = height * 0.55;
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
+    const top = new THREE.Vector3(0, hub, 0), bot = new THREE.Vector3(Math.cos(a) * spread, 0.004, Math.sin(a) * spread);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.005, top.distanceTo(bot), 8), new THREE.MeshStandardMaterial(metal));
+    leg.position.copy(top).add(bot).multiplyScalar(0.5);
+    leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(bot).normalize());
+    g.add(leg, cyl(0.007, 0.007, 0.008, '#1c1c1e', bot.x, 0, bot.z));
+  }
+  g.add(cyl(0.02, 0.02, 0.03, '#2a2a2c', 0, hub - 0.02));
+  g.add(cyl(0.01, 0.01, height - hub - 0.03, '#8d8b88', 0, hub, 0, { metalness: 0.6 }));
+  const head = group();
+  head.position.y = height - 0.03;
+  head.add(box(0.045, 0.03, 0.045, '#1c1c1e', 0, 0, 0, 0.006), box(0.05, 0.008, 0.05, '#1c1c1e', 0, 0.03, 0, 0.002));
+  const handle = cyl(0.007, 0.007, 0.13, '#1c1c1e', 0, 0, 0);
+  handle.rotation.z = -Math.PI / 2 + 0.25; handle.position.set(0.085, 0.02, -0.01);
+  head.add(handle, cyl(0.012, 0.012, 0.02, '#26272a', 0.0, 0.0, -0.03));
+  g.add(head);
+  return g;
+});
+
+// Glossy black ceramic planter (plantenbak): a rounded bowl with a rolled rim, 36 across and
+// 27 high, with potting soil showing at the top.
+registerModel('black_glossy_planter', ({ radius = 0.18, height = 0.27, soil = true } = {}) => {
+  const g = group();
+  const gloss = { roughness: 0.12, metalness: 0.15, side: THREE.DoubleSide };
+  const pts = [[0, 0], [radius * 0.42, 0], [radius * 0.6, 0.012], [radius * 0.82, height * 0.2], [radius * 0.97, height * 0.5], [radius * 1.0, height * 0.8],
+    [radius * 1.02, height * 0.94], [radius * 1.0, height * 1.0], [radius * 0.93, height * 1.0], [radius * 0.9, height * 0.94], [radius * 0.9, height * 0.88], [radius * 0.5, height * 0.3], [0, height * 0.25]];
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 48), mat('#15171c', gloss)));
+  if (soil) g.add(cyl(radius * 0.88, radius * 0.88, 0.01, '#2d2119', 0, height * 0.82));
+  return g;
+});
+
+// Grey wire-mesh wastebasket: tapered open cylinder of diamond mesh, rolled rim and a solid
+// base ring, 28 across the top and 30 high.
+registerModel('mesh_wastebasket', ({ color = '#c9cacc', topRadius = 0.14, bottomRadius = 0.115, height = 0.3 } = {}) => {
+  const g = group();
+  const map = drawn(128, 128, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    c.strokeStyle = '#ffffff'; c.lineWidth = 5;
+    const n = 4;
+    for (let i = -n; i <= n * 2; i++) {
+      c.beginPath(); c.moveTo((i / n) * w, 0); c.lineTo(((i + n) / n) * w, h); c.stroke();
+      c.beginPath(); c.moveTo((i / n) * w, h); c.lineTo(((i + n) / n) * w, 0); c.stroke();
+    }
+  });
+  if (map) { map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(14, 3); }
+  const wall = new THREE.Mesh(
+    new THREE.CylinderGeometry(topRadius, bottomRadius, height - 0.04, 48, 1, true),
+    new THREE.MeshStandardMaterial({ color, map, alphaMap: map ? undefined : null, transparent: !!map, alphaTest: map ? 0.3 : 0, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.3 })
+  );
+  if (map) { wall.material.alphaMap = null; wall.material.map = map; }
+  wall.position.y = 0.03 + (height - 0.04) / 2;
+  g.add(wall);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(topRadius, 0.007, 8, 48), mat(color, { metalness: 0.3, roughness: 0.45 }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = height - 0.01;
+  g.add(ring, cyl(bottomRadius + 0.004, bottomRadius + 0.004, 0.03, color, 0, 0, 0, { metalness: 0.3 }));
+  g.add(cyl(bottomRadius, bottomRadius, 0.004, color, 0, 0.002, 0));
+  return g;
+});
+
+// IKEA BARLAST ceiling lamp: a flat white opal-glass dome on a thin white mounting rim, 28 cm
+// across. Origin on the floor under the lamp; `height` is the ceiling it is screwed to.
+registerModel('barlast_ceiling_lamp', ({ height = 2.5, size = 0.28 } = {}) => {
+  const R = size / 2;
+  const profile = [[0, 0.0], [R * 0.45, 0.002], [R * 0.75, 0.012], [R * 0.93, 0.03], [R * 1.0, 0.05], [R * 0.98, 0.062], [R * 0.9, 0.07]];
+  const dome = new THREE.Mesh(
+    new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 56),
+    new THREE.MeshStandardMaterial({ color: '#fbfbf8', emissive: '#ffd9a0', emissiveIntensity: 0, roughness: 0.35, side: THREE.DoubleSide })
+  );
+  dome.name = 'glow';
+  dome.position.y = height - 0.072;
+  // slim white rim where the glass meets the ceiling, plus a small base plate
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.86, R * 0.9, 0.012, 56), mat('#f1f1ee', { roughness: 0.4 }));
+  rim.position.y = height - 0.006;
+  const a = new THREE.Object3D();
+  a.name = 'light_anchor'; a.position.y = height - 0.1;
+  return group(dome, rim, a);
 });
 
 // MAUL Study desk lamp: clamp, spring-balanced two-part arm, domed shade. White, clamps to
